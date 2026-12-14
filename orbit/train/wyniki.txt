@@ -225,3 +225,25 @@ days_offset
 8                    155.0         6.340          3.840         6.414          4.536       10.450         8.667
 9                    155.0         7.819          4.866         7.904          5.415       12.848        10.433
 10                   154.0         9.976          5.887         9.558          6.432       15.662        12.449
+
+
+
+
+
+
+
+Przed zmianą na GELU (ReLU6)
+=== PODSUMOWANIE OGÓLNE 3D [km] ===
+SGP4  -> Średnia: 3.777 | Mediana: 2.290 | 90th perc (ogon): 9.474
+Model -> Średnia: 2.285 | Mediana: 1.741 | 90th perc (ogon): 4.791
+-------------------------------------------------
+=== PODSUMOWANIE OGÓLNE 3D [km] ===
+SGP4  -> Średnia: 3.777 | Mediana: 2.290 | 90th perc (ogon): 9.474
+Model -> Średnia: 2.473 | Mediana: 1.755 | 90th perc (ogon): 5.226
+
+
+
+GLU potrzebuję 2x neuronów, bo tnie warstwe na pół na forward pass
+=== PODSUMOWANIE OGÓLNE 3D [km] ===
+SGP4  -> Średnia: 3.777 | Mediana: 2.290 | 90th perc (ogon): 9.474
+Model -> Średnia: 2.569 | Mediana: 1.777 | 90th perc (ogon): 5.767
