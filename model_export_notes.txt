@@ -1,0 +1,95 @@
+OrbitVision-ML — Notes on Saving Models, Baking Scalers, MLflow & ONNX
+========================================================================
+
+1. WHY BAKE SCALERS INTO THE MODEL?
+-----------------------------------
+The neural network is trained on StandardScaler-normalized inputs (X) and
+targets (y). If you only save the raw PyTorch model, you also have to save
+and load scaler_X and scaler_y separately at inference time.
+
+By wrapping the trained model with ModelWithScalers, the normalization and
+inverse-normalization become part of forward(). The exported model then:
+  - accepts RAW (unscaled) features in the exact `features` order
+  - outputs RTN error directly in km
+  - needs NO .joblib file at inference time
+  - works with both MLflow (pt2) and ONNX (onnxruntime / onnxruntime-web)
+
+
+2. WRAPPER CLASS (BAKING IN scaler_X AND scaler_y)
+--------------------------------------------------
+import torch
+import torch.nn as nn
+
+class ModelWithScalers(nn.Module):
+    def __init__(self, net, scaler_X, scaler_y):
+        super().__init__()
+        self.net = net
+        self.register_buffer("x_mean", torch.tensor(scaler_X.mean_, dtype=torch.float32))
+        self.register_buffer("x_scale", torch.tensor(scaler_X.scale_, dtype=torch.float32))
+        self.register_buffer("y_mean", torch.tensor(scaler_y.mean_, dtype=torch.float32))
+        self.register_buffer("y_scale", torch.tensor(scaler_y.scale_, dtype=torch.float32))
+
+    def forward(self, x):
+        x_norm = (x - self.x_mean) / self.x_scale
+        y_norm = self.net(x_norm)
+        return y_norm * self.y_scale + self.y_mean
+
+
+3. LOGGING THE WRAPPED MODEL TO MLFLOW (pt2 FORMAT)
+---------------------------------------------------
+MLflow's `pt2` format exports the traced computation graph (architecture +
+weights + scaler buffers). Even if you change `class Model` in future
+experiments, old MLflow runs remain self-contained and loadable.
+
+    model.eval()
+    wrapped = ModelWithScalers(model.cpu(), scaler_X, scaler_y).eval()
+    raw_example = df[features].iloc[:2].values.astype("float32")
+    mlflow.pytorch.log_model(wrapped, name="model", input_example=raw_example)
+    model.to(device)  # move back to CUDA if evaluating in next cell
+
+Notes:
+  - Use at least 2 rows (`[:2]`) in `input_example` so torch.export keeps
+    the batch dimension dynamic instead of specializing it to 1.
+  - Move `model` to CPU before logging with a numpy `input_example` to
+    avoid CPU vs CUDA device mismatch errors.
+
+
+4. LOADING A SAVED MODEL FROM MLFLOW LATER
+------------------------------------------
+import torch
+import mlflow
+import mlflow.pytorch
+
+mlflow.set_tracking_uri("sqlite:///../mlflow.db")
+loaded = mlflow.pytorch.load_model("runs:/<RUN_ID>/model")
+
+# X_raw: numpy float32 array of shape (N, len(features))
+with torch.no_grad():
+    pred_rtn_km = loaded(torch.tensor(X_raw, dtype=torch.float32)).numpy()
+
+
+5. EXPORTING TO ONNX (FOR FASTAPI OR REACT BROWSER VIA onnxruntime-web)
+-----------------------------------------------------------------------
+# pip install onnx onnxscript onnxruntime
+
+wrapped.eval()
+dummy_raw = torch.randn(2, len(features), dtype=torch.float32)
+
+torch.onnx.export(
+    wrapped,
+    (dummy_raw,),
+    "../saved_models/mlp_glu_c38.onnx",
+    input_names=["features"],
+    output_names=["rtn_error_km"],
+    dynamic_axes={"features": {0: "batch"}, "rtn_error_km": {0: "batch"}},
+    dynamo=False,
+)
+
+
+6. QUICK REMINDER ON FILE EXTENSIONS
+------------------------------------
+- .pt / .pth : PyTorch weights (state_dict) or checkpoints. Needs the Model
+               class definition to load unless architecture config is also saved.
+- .joblib    : Serialized scikit-learn objects (e.g. StandardScaler, RF).
+- .onnx      : Portable graph (architecture + weights + baked scalers).
+               Runs without PyTorch via onnxruntime (Python/Node/C++/Browser).
