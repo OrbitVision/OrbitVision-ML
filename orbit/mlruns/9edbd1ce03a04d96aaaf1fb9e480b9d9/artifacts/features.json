@@ -1,0 +1,26 @@
+{
+  "features": [
+    "x",
+    "y",
+    "z",
+    "vx",
+    "vy",
+    "vz",
+    "days_offset",
+    "ecco",
+    "inclo",
+    "no_kozai",
+    "ndot",
+    "nodeo_sin",
+    "nodeo_cos",
+    "argpo_sin",
+    "argpo_cos",
+    "mo_sin",
+    "mo_cos"
+  ],
+  "targets": [
+    "r_error",
+    "t_error",
+    "n_error"
+  ]
+}
