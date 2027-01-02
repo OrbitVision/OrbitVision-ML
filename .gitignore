@@ -1,15 +1,25 @@
+# Python
 __pycache__/
-*.pyc
-*.onnx
+*.py[cod]
+.venv/
+venv/
 .ipynb_checkpoints/
 .env
 
-# Poprawne zablokowanie całych folderów z danymi wewnątrz projektu:
-orbit/scrapper/pobrane/
-orbit/scrapper/unpacked_data/
-orbit/scrapper/pobrane_nwmSkad/
-orbit/scrapper/unpacked_data2/
-orbit/big_data/*
+# Data (raw, interim, processed, archive)
+ml/data/
+!ml/data/interim/dataset-metadata.json
 
-# Wyjątek dla pliku konfiguracyjnego Kaggla:
-!orbit/big_data/dataset-metadata.json
+# MLflow tracking & artifacts
+ml/mlops/
+
+# Saved models & heavy artifacts
+*.onnx
+*.pt
+*.pth
+*.pkl
+*.joblib
+
+# Node / Frontend
+node_modules/
+visualize/dist/

@@ -36,6 +36,6 @@ As the TLE age increases, SGP4 suffers from long-term orbit degradation. The cyc
 
 <img width="1852" height="970" alt="image" src="https://github.com/user-attachments/assets/79a09d41-ccda-423b-9b5b-db3265071675" />
 
-![alt text](image.png)
+![alt text](ml/docs/assets/image.png)
 
-![alt text](image-1.png)
+![alt text](ml/docs/assets/image-1.png)
